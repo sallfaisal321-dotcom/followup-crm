@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WA Follow-Up Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="WA Follow-Up">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" href="icon-192.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS untuk membaca file Excel (.xlsx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- PapaParse untuk membaca file CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-24 md:pb-8">
+
+    <!-- Header / Navbar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500 text-white p-2 rounded-xl shadow-md shadow-emerald-200">
+                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-slate-900 leading-tight">WA Follow-Up Pro</h1>
+                        <p class="text-[10px] text-slate-500 font-medium">Customer Leads Tracker [K4D]</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        <span class="w-1.5 h-1.5 mr-1 bg-emerald-500 rounded-full animate-pulse"></span>
+                        Auto-Save Active
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8">
+        
+        <!-- Mobile Section Tabs -->
+        <div class="flex md:hidden bg-white border border-slate-200 rounded-xl p-1 mb-4 shadow-sm">
+            <button onclick="switchMobileView('leads')" id="tab-btn-leads" class="flex-1 py-2 text-xs font-bold rounded-lg text-center bg-indigo-600 text-white transition-all">
+                Daftar Leads
+            </button>
+            <button onclick="switchMobileView('template')" id="tab-btn-template" class="flex-1 py-2 text-xs font-bold rounded-lg text-center text-slate-600 hover:bg-slate-100 transition-all">
+                Atur Templat
+            </button>
+            <button onclick="switchMobileView('stats')" id="tab-btn-stats" class="flex-1 py-2 text-xs font-bold rounded-lg text-center text-slate-600 hover:bg-slate-100 transition-all">
+                Statistik
+            </button>
+        </div>
+
+        <!-- STATISTICS VIEW -->
+        <div id="section-stats" class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6 hidden md:grid">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-semibold">Total Leads</span>
+                    <i data-lucide="users" class="w-4 h-4 text-indigo-500"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold text-slate-900" id="stat-total">0</span>
+                    <p class="text-[9px] text-slate-400 mt-0.5">Data terunggah</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-semibold">Belum Follow Up</span>
+                    <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold text-amber-600" id="stat-pending">0</span>
+                    <p class="text-[9px] text-slate-400 mt-0.5">Belum dihubungi</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-semibold">Terhubung</span>
+                    <i data-lucide="message-circle" class="w-4 h-4 text-emerald-500"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold text-slate-900" id="stat-contacted">0</span>
+                    <p class="text-[9px] text-slate-400 mt-0.5">Sedang dihubungi</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-semibold">Deal / Closing</span>
+                    <i data-lucide="sparkles" class="w-4 h-4 text-teal-500"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold text-slate-900" id="stat-deal">0</span>
+                    <p class="text-[9px] text-slate-400 mt-0.5">Berhasil transaksi</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-semibold">Not Deal</span>
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold text-slate-900" id="stat-notdeal">0</span>
+                    <p class="text-[9px] text-slate-400 mt-0.5">Gagal prospek</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Two Columns Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Settings and Imports -->
+            <div id="section-left-panel" class="space-y-6 lg:col-span-1 block">
+                
+                <!-- IMPORT CARD -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="file-up" class="w-5 h-5 text-indigo-500"></i>
+                            <h2 class="text-sm font-bold text-slate-900">1. Unggah Data Leads</h2>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <!-- File Input accepts both .xlsx and .csv -->
+                        <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" class="hidden" onchange="triggerFileSelect(event)">
+                        
+                        <label for="excel-file-input"
+                             class="border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-xl p-5 text-center transition cursor-pointer bg-slate-50 hover:bg-indigo-50/20 flex flex-col items-center justify-center min-h-[140px]" 
+                             id="drop-zone">
+                            <i data-lucide="file-spreadsheet" class="w-8 h-8 text-indigo-500 mb-2"></i>
+                            <span class="text-xs text-slate-700 font-bold block mb-1">Pilih File Excel (.xlsx) / CSV</span>
+                            <span class="text-[10px] text-slate-400 max-w-[200px] leading-relaxed block">Klik di sini untuk memilih file langsung dari HP atau Komputer Anda</span>
+                        </label>
+
+                        <div id="file-info-badge" class="hidden bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+                            <span class="text-slate-600 font-medium truncate max-w-[180px]" id="loaded-filename">Belum ada file</span>
+                            <button onclick="clearLoadedData()" class="text-rose-500 hover:text-rose-700 font-semibold text-[11px] p-1">Hapus</button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="loadMockData()" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-xl transition flex items-center justify-center gap-1.5 border border-indigo-100 min-h-[44px]">
+                                <i data-lucide="database" class="w-3.5 h-3.5"></i> Gunakan Contoh
+                            </button>
+                            <button type="button" onclick="exportUpdatedCSV()" id="export-btn" class="text-[11px] font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 py-3 rounded-xl transition flex items-center justify-center gap-1.5 border border-emerald-100 min-h-[44px] hidden">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Hasil
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WA TEMPLATE CONFIGURATOR -->
+                <div id="mobile-template-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 block">
+                    <div class="flex items-center gap-2 mb-4">
+                        <i data-lucide="sliders" class="w-5 h-5 text-emerald-500"></i>
+                        <h2 class="text-sm font-bold text-slate-900">2. Pengaturan Templat Pesan</h2>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Pilih Kategori Pesan</label>
+                            <select id="template-select" onchange="changeTemplate()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-3 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+                                <option value="perkenalan">Sapaan & Perkenalan Awal</option>
+                                <option value="promosi">Penawaran Promo Khusus</option>
+                                <option value="riding_test">Penawaran Riding Test</option>
+                                <option value="followup_pending">Follow-Up Lanjutan</option>
+                                <option value="custom">Kustomisasi Pesan Sendiri...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Isi Pesan WhatsApp</label>
+                            <textarea id="template-text" rows="8" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium" placeholder="Tulis pesan Anda disini..."></textarea>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <p class="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">Ketuk Kata Kunci untuk Menyisipkan:</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="insertTag('{{Nama}}')" class="bg-white border border-slate-200 text-[10px] font-mono text-slate-600 px-2 py-1 rounded hover:bg-indigo-50 hover:text-indigo-600 transition">{{Nama}}</button>
+                                <button onclick="insertTag('{{Motor}}')" class="bg-white border border-slate-200 text-[10px] font-mono text-slate-600 px-2 py-1 rounded hover:bg-indigo-50 hover:text-indigo-600 transition">{{Motor}}</button>
+                                <button onclick="insertTag('{{Dealer}}')" class="bg-white border border-slate-200 text-[10px] font-mono text-slate-600 px-2 py-1 rounded hover:bg-indigo-50 hover:text-indigo-600 transition">{{Dealer}}</button>
+                                <button onclick="insertTag('{{LeadsID}}')" class="bg-white border border-slate-200 text-[10px] font-mono text-slate-600 px-2 py-1 rounded hover:bg-indigo-50 hover:text-indigo-600 transition">{{LeadsID}}</button>
+                                <button onclick="insertTag('{{Sales}}')" class="bg-white border border-slate-200 text-[10px] font-mono text-slate-600 px-2 py-1 rounded hover:bg-indigo-50 hover:text-indigo-600 transition">{{Sales}}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Data Cards -->
+            <div id="section-right-panel" class="space-y-6 lg:col-span-2 block">
+                
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    
+                    <!-- Search & Filter Area -->
+                    <div class="p-4 sm:p-5 border-b border-slate-100 bg-gradient-to-r from-white to-slate-50/50 space-y-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="search-input" oninput="applyFilters()" placeholder="Cari Nama, No. HP, No. Rangka, ID..." class="w-full bg-slate-50 hover:bg-slate-100 focus:bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs transition focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[40px]">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="filter-motor" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-[11px] text-slate-600 font-bold focus:outline-none min-h-[40px] truncate">
+                                <option value="all">Semua Motor</option>
+                            </select>
+                            <select id="filter-dealer" onchange="applyFilters()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-[11px] text-slate-600 font-bold focus:outline-none min-h-[40px] truncate">
+                                <option value="all">Semua Dealer</option>
+                            </select>
+                        </div>
+
+                        <div class="flex gap-1 overflow-x-auto pb-1 -mx-2 px-2" style="scrollbar-width: none; -ms-overflow-style: none;">
+                            <button onclick="setStatusFilter('all')" class="status-tab active px-3.5 py-2 text-[11px] font-bold rounded-lg bg-indigo-600 text-white shadow-sm transition-all whitespace-nowrap min-h-[36px]" data-status="all">Semua</button>
+                            <button onclick="setStatusFilter('Pending')" class="status-tab px-3.5 py-2 text-[11px] font-semibold rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all whitespace-nowrap min-h-[36px]" data-status="Pending">Belum di-FU</button>
+                            <button onclick="setStatusFilter('Contacted')" class="status-tab px-3.5 py-2 text-[11px] font-semibold rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all whitespace-nowrap min-h-[36px]" data-status="Contacted">Terhubung</button>
+                            <button onclick="setStatusFilter('Deal')" class="status-tab px-3.5 py-2 text-[11px] font-semibold rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all whitespace-nowrap min-h-[36px]" data-status="Deal">Deal</button>
+                            <button onclick="setStatusFilter('Not Deal')" class="status-tab px-3.5 py-2 text-[11px] font-semibold rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all whitespace-nowrap min-h-[36px]" data-status="Not Deal">Not Deal</button>
+                        </div>
+                    </div>
+
+                    <!-- Leads List Container -->
+                    <div class="divide-y divide-slate-100 max-h-[500px] overflow-y-auto" id="leads-container">
+                        <div class="p-8 text-center text-slate-400">
+                            <i data-lucide="file-text" class="w-12 h-12 mx-auto mb-3 text-slate-300"></i>
+                            <h3 class="font-bold text-slate-700 text-sm mb-1">Belum Ada Data Leads</h3>
+                            <p class="text-[11px] text-slate-400 max-w-xs mx-auto mb-4">Silakan unggah file Excel (.xlsx) atau CSV data Leads Anda di atas.</p>
+                            <button onclick="loadMockData()" class="text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 rounded-xl transition shadow-md shadow-indigo-100">
+                                Coba Data Contoh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border-t border-slate-100 px-4 py-3 flex items-center justify-between text-[11px] text-slate-500 font-bold">
+                        <span id="showing-text">Menampilkan 0 Prospek</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 py-2 px-4 flex justify-around items-center z-40 shadow-xl">
+        <button onclick="switchMobileView('leads')" class="flex flex-col items-center gap-0.5 text-slate-500 focus:text-indigo-600 hover:text-indigo-600" id="nav-btn-leads">
+            <i data-lucide="list" class="w-5 h-5 text-indigo-600" id="nav-icon-leads"></i>
+            <span class="text-[10px] font-bold">Leads</span>
+        </button>
+        <button onclick="switchMobileView('template')" class="flex flex-col items-center gap-0.5 text-slate-400 focus:text-indigo-600 hover:text-indigo-600" id="nav-btn-template">
+            <i data-lucide="file-edit" class="w-5 h-5" id="nav-icon-template"></i>
+            <span class="text-[10px] font-semibold">Template</span>
+        </button>
+        <button onclick="switchMobileView('stats')" class="flex flex-col items-center gap-0.5 text-slate-400 focus:text-indigo-600 hover:text-indigo-600" id="nav-btn-stats">
+            <i data-lucide="bar-chart-3" class="w-5 h-5" id="nav-icon-stats"></i>
+            <span class="text-[10px] font-semibold">Statistik</span>
+        </button>
+    </div>
+
+    <!-- UPDATE MODAL DIALOG -->
+    <div id="update-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 hidden">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden transform translate-y-full sm:translate-y-0 transition-transform duration-300" id="modal-content">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Update Status Follow-Up</h3>
+                    <p class="text-[10px] text-slate-400 font-medium" id="modal-cust-subtitle">ID - Nama Pelanggan</p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+                <input type="hidden" id="modal-cust-index">
+                
+                <div class="grid grid-cols-2 gap-3 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100/30 text-[11px]">
+                    <div>
+                        <p class="text-slate-400 font-semibold mb-0.5">Sepeda Motor Minat</p>
+                        <p class="font-bold text-slate-800 truncate" id="modal-cust-motor">-</p>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 font-semibold mb-0.5">No. Rangka</p>
+                        <p class="font-bold text-slate-800 truncate" id="modal-cust-frame">-</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Pilih Status Baru</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 hover:border-amber-500 cursor-pointer bg-slate-50 text-slate-600 font-bold text-xs text-center transition">
+                            <input type="radio" name="modal-status" value="Pending" class="absolute inset-0 opacity-0 peer">
+                            <span class="peer-checked:text-amber-600">Belum FU</span>
+                            <div class="absolute inset-0 border-2 border-transparent peer-checked:border-amber-500 rounded-xl pointer-events-none"></div>
+                        </label>
+                        <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 hover:border-emerald-500 cursor-pointer bg-slate-50 text-slate-600 font-bold text-xs text-center transition">
+                            <input type="radio" name="modal-status" value="Contacted" class="absolute inset-0 opacity-0 peer">
+                            <span class="peer-checked:text-emerald-600">Terhubung</span>
+                            <div class="absolute inset-0 border-2 border-transparent peer-checked:border-emerald-500 rounded-xl pointer-events-none"></div>
+                        </label>
+                        <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 hover:border-teal-500 cursor-pointer bg-slate-50 text-slate-600 font-bold text-xs text-center transition">
+                            <input type="radio" name="modal-status" value="Deal" class="absolute inset-0 opacity-0 peer">
+                            <span class="peer-checked:text-teal-600">Deal SPK</span>
+                            <div class="absolute inset-0 border-2 border-transparent peer-checked:border-teal-500 rounded-xl pointer-events-none"></div>
+                        </label>
+                        <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 hover:border-rose-500 cursor-pointer bg-slate-50 text-slate-600 font-bold text-xs text-center transition col-span-3">
+                            <input type="radio" name="modal-status" value="Not Deal" class="absolute inset-0 opacity-0 peer">
+                            <span class="peer-checked:text-rose-600">Not Deal / Batal Prospek</span>
+                            <div class="absolute inset-0 border-2 border-transparent peer-checked:border-rose-500 rounded-xl pointer-events-none"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Catatan Keterangan</label>
+                    <textarea id="modal-remarks" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium" placeholder="Contoh: Menunggu keputusan keluarga..."></textarea>
+                </div>
+
+                <div id="not-deal-reason-container" class="hidden">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Alasan Pembatalan</label>
+                    <select id="modal-not-deal-reason" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-rose-500">
+                        <option value="">-- Pilih Alasan --</option>
+                        <option value="Harga Kemahalan / Over Budget">Harga Kemahalan / Over Budget</option>
+                        <option value="Kredit Ditolak Leasing">Kredit Ditolak Leasing</option>
+                        <option value="Sudah Beli Brand Lain">Sudah Beli Brand Lain</option>
+                        <option value="Tidak Bisa Dihubungi (Nomor Salah)">Tidak Bisa Dihubungi (Nomor Salah)</option>
+                        <option value="Inden Terlalu Lama">Inden Terlalu Lama</option>
+                        <option value="Lainnya">Lainnya / Luar Kota</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                <button onclick="saveUpdate()" class="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Area -->
+    <script>
+        const TEMPLATES = {
+            perkenalan: `Salam satu hati bapak/ibu *{{Nama}}*,
+
+Perkenalkan saya Faisal dari dealer *{{Dealer}}*.
+
+Apakah saat ini bapak/ibu {{Nama}} sedang berencana membeli motor honda baru dalam waktu dekat? Kebetulan kami sedang ada promo cashback khusus bulan ini lho! Silakan balas pesan ini untuk info selanjutnya ya. Terima kasih! 😊`,
+            promosi: `Spesial Promo Honda *{{Motor}}* untuk bapak/ibu *{{Nama}}*! 🎁✨
+
+Dapatkan penawaran terbaik dari dealer *{{Dealer}}* berupa:
+- DP Ringan mulai 1 jutaan!
+- Potongan tenor s.d 3 bulan!
+- Bonus tambahan jaket exclusive & servis gratis!
+
+Untuk perhitungan kredit atau nego angsuran unit *{{Motor}}*, Kakak bisa hubungi saya melalui pesan ini ya. Unit promo terbatas, yuk amankan kuota Anda sekarang! Hubungi *{{Sales}}*.`,
+            riding_test: `Halo Kak *{{Nama}}*,
+
+Apakah Anda ingin merasakan langsung kenyamanan performa Honda *{{Motor}}*?
+
+Kami dari *{{Dealer}}* ingin mengundang Kakak untuk mencoba layanan *Riding Test Gratis* kami di dealer terdekat. Dapatkan juga souvenir eksklusif bagi Kakak yang mendaftar hari ini.
+
+Jika tertarik, Kakak cukup membalas pesan ini dengan format:
+*NAMA_RIDING TEST_JADWAL KUNJUNGAN*
+
+Terima kasih, ditunggu kehadirannya!`,
+            followup_pending: `Halo Kak *{{Nama}}*,
+
+Hanya ingin menyapa kembali terkait rencana pembelian unit Honda *{{Motor}}* yang kemarin sempat kita bicarakan.
+
+Kebetulan hari ini sedang ada diskon promo tambahan yang bisa saya ajukan khusus untuk Kakak. Apakah ada waktu luang hari ini untuk berdiskusi sebentar, Kak? Terima kasih! 😊`
+        };
+
+        let currentLeads = [];
+        let filteredLeads = [];
+        let selectedStatusFilter = 'all';
+        let currentMobileView = 'leads';
+
+        window.onload = function() {
+            lucide.createIcons();
+            document.getElementById('template-text').value = TEMPLATES.perkenalan;
+
+            const radios = document.getElementsByName('modal-status');
+            radios.forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    const ndContainer = document.getElementById('not-deal-reason-container');
+                    if (e.target.value === 'Not Deal') {
+                        ndContainer.classList.remove('hidden');
+                    } else {
+                        ndContainer.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Load data dari LocalStorage jika ada saat aplikasi dibuka
+            loadFromLocalStorage();
+        };
+
+        // Fungsi menyimpan data ke LocalStorage HP / Komputer
+        function saveToLocalStorage() {
+            localStorage.setItem('k4d_current_leads', JSON.stringify(currentLeads));
+            const filename = document.getElementById('loaded-filename').textContent;
+            localStorage.setItem('k4d_loaded_filename', filename);
+        }
+
+        // Fungsi memuat data dari LocalStorage
+        function loadFromLocalStorage() {
+            const savedLeads = localStorage.getItem('k4d_current_leads');
+            const savedFilename = localStorage.getItem('k4d_loaded_filename');
+
+            if (savedLeads) {
+                currentLeads = JSON.parse(savedLeads);
+                document.getElementById('loaded-filename').textContent = savedFilename || "Data Tersimpan";
+                document.getElementById('file-info-badge').classList.remove('hidden');
+                document.getElementById('export-btn').classList.remove('hidden');
+                
+                populateFilters();
+                updateStats();
+                applyFilters();
+            }
+        }
+
+        // File Selection yang mendukung XLSX maupun CSV
+        function triggerFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('loaded-filename').textContent = file.name;
+            document.getElementById('file-info-badge').classList.remove('hidden');
+
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+
+            if (fileExtension === 'xlsx' || fileExtension === 'xls') {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                    processRawRows(jsonData);
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (fileExtension === 'csv') {
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        processRawRows(results.data);
+                    },
+                    error: function(err) {
+                        alert('Gagal mengurai file CSV: ' + err.message);
+                    }
+                });
+            } else {
+                alert('Format file tidak didukung! Silakan masukkan file .xlsx atau .csv');
+            }
+        }
+
+        function processRawRows(rawRows) {
+            if (rawRows.length === 0) {
+                alert('File kosong atau data tidak ditemukan.');
+                return;
+            }
+
+            currentLeads = rawRows.map((row, index) => {
+                const getVal = (possibleKeys) => {
+                    for (const key of possibleKeys) {
+                        if (row[key] !== undefined && row[key] !== null) {
+                            return String(row[key]).trim();
+                        }
+                    }
+                    return '';
+                };
+
+                const nama = getVal(['NAMA', 'Nama', 'nama', 'CUSTOMER']);
+                const phone = getVal(['NO. HP', 'No. HP', 'no hp', 'HP', 'NO_HP', 'TELEPON']);
+                const id = getVal(['LEADS ID', 'Leads ID', 'LeadsId', 'LEADS_ID', 'NO.']) || `ID-${1000 + index}`;
+                const motor = getVal(['SERIES MOTOR YANG DIMINATI', 'SERIES MOTOR PROSPECT', 'TIPE MOTOR YANG DIMINATI', 'TIPE MOTOR']) || 'Honda Motor';
+                const dealer = getVal(['DEALER DISPATCH', 'DEALER SEBELUMNYA', 'DEALER']) || 'Trio Motor';
+                const frameNo = getVal(['NO. RANGKA', 'No. Rangka', 'no rangka']) || '-';
+                const status = getVal(['STATUS KOMUNIKASI', 'STATUS', 'Status']) || 'Pending';
+                const remarks = getVal(['KETERANGAN FOLLOW UP', 'KETERANGAN', 'Keterangan']) || '';
+                const reason = getVal(['ALASAN NOT DEAL', 'Alasan Not Deal', 'ALASAN']) || '';
+                const sales = getVal(['PIC FOLLOW UP', 'PIC', 'SALES']) || 'Admin Sales';
+
+                return {
+                    no: index + 1,
+                    id: id,
+                    nama: nama,
+                    phone: phone,
+                    motor: motor,
+                    dealer: dealer,
+                    frame: frameNo,
+                    status: (status === '' || status === '-' || status === '0') ? 'Pending' : status,
+                    remarks: remarks,
+                    reason: reason,
+                    sales: sales,
+                    rawRow: row
+                };
+            });
+
+            populateFilters();
+            updateStats();
+            applyFilters();
+            saveToLocalStorage(); // Simpan otomatis setelah berhasil memuat data baru
+
+            document.getElementById('export-btn').classList.remove('hidden');
+
+            if (window.innerWidth < 768) {
+                switchMobileView('leads');
+            }
+        }
+
+        function clearLoadedData() {
+            if (confirm("Apakah Anda yakin ingin menghapus semua data follow-up saat ini? Data di aplikasi akan dikosongkan.")) {
+                currentLeads = [];
+                filteredLeads = [];
+                document.getElementById('excel-file-input').value = '';
+                document.getElementById('file-info-badge').classList.add('hidden');
+                document.getElementById('export-btn').classList.add('hidden');
+                
+                localStorage.removeItem('k4d_current_leads');
+                localStorage.removeItem('k4d_loaded_filename');
+                
+                populateFilters();
+                updateStats();
+                applyFilters();
+            }
+        }
+
+        function populateFilters() {
+            const motorSelect = document.getElementById('filter-motor');
+            const dealerSelect = document.getElementById('filter-dealer');
+            
+            motorSelect.innerHTML = '<option value="all">Semua Motor</option>';
+            dealerSelect.innerHTML = '<option value="all">Semua Dealer</option>';
+
+            const uniqueMotors = [...new Set(currentLeads.map(l => l.motor))].filter(Boolean);
+            const uniqueDealers = [...new Set(currentLeads.map(l => l.dealer))].filter(Boolean);
+
+            uniqueMotors.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                motorSelect.appendChild(opt);
+            });
+
+            uniqueDealers.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d;
+                dealerSelect.appendChild(opt);
+            });
+        }
+
+        function applyFilters() {
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            const selectedMotor = document.getElementById('filter-motor').value;
+            const selectedDealer = document.getElementById('filter-dealer').value;
+
+            filteredLeads = currentLeads.filter(lead => {
+                const matchesSearch = 
+                    lead.nama.toLowerCase().includes(searchVal) ||
+                    lead.phone.includes(searchVal) ||
+                    lead.id.toLowerCase().includes(searchVal) ||
+                    lead.frame.toLowerCase().includes(searchVal);
+
+                const matchesMotor = selectedMotor === 'all' || lead.motor === selectedMotor;
+                const matchesDealer = selectedDealer === 'all' || lead.dealer === selectedDealer;
+                const matchesStatus = selectedStatusFilter === 'all' || lead.status === selectedStatusFilter;
+
+                return matchesSearch && matchesMotor && matchesDealer && matchesStatus;
+            });
+
+            renderLeadsList();
+            updateShowingText();
+        }
+
+        function renderLeadsList() {
+            const container = document.getElementById('leads-container');
+            container.innerHTML = '';
+
+            if (filteredLeads.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-slate-400">
+                        <i data-lucide="info" class="w-10 h-10 mx-auto mb-2 text-slate-300"></i>
+                        <p class="text-xs font-semibold text-slate-600">Tidak ada prospek yang cocok</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            filteredLeads.forEach((lead) => {
+                const globalIndex = currentLeads.findIndex(l => l.id === lead.id);
+                
+                let pillClass = 'bg-slate-100 text-slate-600';
+                if (lead.status === 'Pending') pillClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                if (lead.status === 'Contacted') pillClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                if (lead.status === 'Deal') pillClass = 'bg-teal-100 text-teal-800 border-teal-200';
+                if (lead.status === 'Not Deal') pillClass = 'bg-rose-100 text-rose-800 border-rose-200';
+
+                const waUrl = generateWALink(lead.phone, lead);
+
+                const card = document.createElement('div');
+                card.className = "p-4 hover:bg-slate-50/50 transition flex flex-col gap-3 border-b border-slate-100";
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-mono font-bold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded">${lead.id}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${pillClass}">${lead.status}</span>
+                        </div>
+                        <h4 class="text-xs font-bold text-slate-900">${lead.nama}</h4>
+                        <p class="text-[11px] text-slate-500 flex items-center gap-1 font-semibold">
+                            <i data-lucide="bike" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i> ${lead.motor}
+                        </p>
+                        <p class="text-[10px] text-slate-400 font-medium truncate">${lead.dealer}</p>
+                        
+                        ${lead.remarks ? `
+                        <div class="bg-slate-100/70 text-slate-600 rounded-lg p-2.5 mt-2 border border-slate-200/40 text-[11px] leading-normal">
+                            <span class="font-bold text-slate-700">Catatan:</span> ${lead.remarks}
+                            ${lead.reason ? `<br><span class="font-bold text-rose-600">Alasan:</span> ${lead.reason}` : ''}
+                        </div>` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-1">
+                        <button onclick="openUpdateModal(${globalIndex})" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition min-h-[42px]">
+                            <i data-lucide="edit-3" class="w-4 h-4 text-slate-500"></i> Update
+                        </button>
+                        <a href="${waUrl}" target="_blank" onclick="markAsContacted(${globalIndex})" class="bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition min-h-[42px]">
+                            <i data-lucide="send" class="w-4 h-4"></i> Chat WA
+                        </a>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function generateWALink(phoneNum, lead) {
+            let cleanPhone = phoneNum.replace(/[^0-9]/g, '');
+            if (cleanPhone.startsWith('0')) {
+                cleanPhone = '62' + cleanPhone.slice(1);
+            } else if (cleanPhone.startsWith('8')) {
+                cleanPhone = '62' + cleanPhone;
+            }
+
+            const templateText = document.getElementById('template-text').value;
+            let message = templateText
+                .replace(/{{Nama}}/g, lead.nama)
+                .replace(/{{Motor}}/g, lead.motor)
+                .replace(/{{Dealer}}/g, lead.dealer)
+                .replace(/{{LeadsID}}/g, lead.id)
+                .replace(/{{Sales}}/g, lead.sales || 'Admin Sales');
+
+            return `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
+        }
+
+        function markAsContacted(index) {
+            if (currentLeads[index].status === 'Pending') {
+                currentLeads[index].status = 'Contacted';
+                currentLeads[index].remarks = 'Menghubungi pelanggan via WhatsApp.';
+                updateStats();
+                applyFilters();
+                saveToLocalStorage(); // Simpan status terbaru
+            }
+        }
+
+        function loadMockData() {
+            const mockRows = [
+                {
+                    "LEADS ID": "D202607000535",
+                    "NAMA": "ENDAH SULISTIYAWATI",
+                    "NO. HP": "085235124099",
+                    "SERIES MOTOR YANG DIMINATI": "Honda Scoopy CBS",
+                    "DEALER DISPATCH": "TRIO MOTOR PELAIHARI",
+                    "STATUS KOMUNIKASI": "Pending",
+                    "NO. RANGKA": "JMC116RK499500",
+                    "PIC FOLLOW UP": "MUHAMMAD FAISAL"
+                },
+                {
+                    "LEADS ID": "D202607000536",
+                    "NAMA": "BUDI UTOMO",
+                    "NO. HP": "081299937500",
+                    "SERIES MOTOR YANG DIMINATI": "Honda Beat Deluxe",
+                    "DEALER DISPATCH": "TRIO MOTOR BANJARMASIN",
+                    "STATUS KOMUNIKASI": "Contacted",
+                    "NO. RANGKA": "JMC228PL299312",
+                    "PIC FOLLOW UP": "EVI AMALIA"
+                }
+            ];
+            document.getElementById('loaded-filename').textContent = "Data_Contoh.xlsx";
+            document.getElementById('file-info-badge').classList.remove('hidden');
+            processRawRows(mockRows);
+        }
+
+        function changeTemplate() {
+            const selectedKey = document.getElementById('template-select').value;
+            const textfield = document.getElementById('template-text');
+            if (selectedKey !== 'custom' && TEMPLATES[selectedKey]) {
+                textfield.value = TEMPLATES[selectedKey];
+            }
+        }
+
+        function insertTag(tag) {
+            const textfield = document.getElementById('template-text');
+            const startPos = textfield.selectionStart;
+            const endPos = textfield.selectionEnd;
+            const val = textfield.value;
+            
+            textfield.value = val.substring(0, startPos) + tag + val.substring(endPos, val.length);
+            textfield.focus();
+            textfield.selectionStart = startPos + tag.length;
+            textfield.selectionEnd = startPos + tag.length;
+        }
+
+        function setStatusFilter(status) {
+            selectedStatusFilter = status;
+            
+            document.querySelectorAll('.status-tab').forEach(btn => {
+                if (btn.getAttribute('data-status') === status) {
+                    btn.className = "status-tab active px-3.5 py-2 text-[11px] font-bold rounded-lg bg-indigo-600 text-white shadow-sm transition-all whitespace-nowrap min-h-[36px]";
+                } else {
+                    btn.className = "status-tab px-3.5 py-2 text-[11px] font-semibold rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all whitespace-nowrap min-h-[36px]";
+                }
+            });
+
+            applyFilters();
+        }
+
+        function switchMobileView(view) {
+            currentMobileView = view;
+            const leftPanel = document.getElementById('section-left-panel');
+            const rightPanel = document.getElementById('section-right-panel');
+            const statsView = document.getElementById('section-stats');
+            const templateSection = document.getElementById('mobile-template-section');
+
+            const buttons = ['leads', 'template', 'stats'];
+            buttons.forEach(btn => {
+                const navBtn = document.getElementById(`nav-btn-${btn}`);
+                const navIcon = document.getElementById(`nav-icon-${btn}`);
+                const tabBtn = document.getElementById(`tab-btn-${btn}`);
+
+                if (btn === view) {
+                    navBtn.className = "flex flex-col items-center gap-0.5 text-indigo-600";
+                    navIcon.classList.add('text-indigo-600');
+                    if(tabBtn) tabBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center bg-indigo-600 text-white transition-all";
+                } else {
+                    navBtn.className = "flex flex-col items-center gap-0.5 text-slate-400";
+                    navIcon.classList.remove('text-indigo-600');
+                    if(tabBtn) tabBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center text-slate-600 hover:bg-slate-100 transition-all";
+                }
+            });
+
+            if (view === 'leads') {
+                leftPanel.classList.add('hidden');
+                templateSection.classList.add('hidden');
+                rightPanel.classList.remove('hidden');
+                statsView.classList.add('hidden');
+            } else if (view === 'template') {
+                leftPanel.classList.remove('hidden');
+                templateSection.classList.remove('hidden');
+                rightPanel.classList.add('hidden');
+                statsView.classList.add('hidden');
+            } else if (view === 'stats') {
+                leftPanel.classList.add('hidden');
+                templateSection.classList.add('hidden');
+                rightPanel.classList.add('hidden');
+                statsView.classList.remove('hidden');
+                statsView.className = "grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 block";
+            }
+        }
+
+        function updateStats() {
+            const counts = { total: 0, pending: 0, contacted: 0, deal: 0, notdeal: 0 };
+            counts.total = currentLeads.length;
+            
+            currentLeads.forEach(l => {
+                if (l.status === 'Pending') counts.pending++;
+                else if (l.status === 'Contacted') counts.contacted++;
+                else if (l.status === 'Deal') counts.deal++;
+                else if (l.status === 'Not Deal') counts.notdeal++;
+            });
+
+            document.getElementById('stat-total').textContent = counts.total;
+            document.getElementById('stat-pending').textContent = counts.pending;
+            document.getElementById('stat-contacted').textContent = counts.contacted;
+            document.getElementById('stat-deal').textContent = counts.deal;
+            document.getElementById('stat-notdeal').textContent = counts.notdeal;
+        }
+
+        function updateShowingText() {
+            document.getElementById('showing-text').textContent = `Menampilkan ${filteredLeads.length} dari ${currentLeads.length} Prospek`;
+        }
+
+        function openUpdateModal(globalIndex) {
+            const lead = currentLeads[globalIndex];
+            
+            document.getElementById('modal-cust-index').value = globalIndex;
+            document.getElementById('modal-cust-subtitle').textContent = `${lead.id} - ${lead.nama}`;
+            document.getElementById('modal-cust-motor').textContent = lead.motor;
+            document.getElementById('modal-cust-frame').textContent = lead.frame;
+            document.getElementById('modal-remarks').value = lead.remarks;
+
+            const radios = document.getElementsByName('modal-status');
+            radios.forEach(radio => {
+                if (radio.value === lead.status) {
+                    radio.checked = true;
+                    if (lead.status === 'Not Deal') {
+                        document.getElementById('not-deal-reason-container').classList.remove('hidden');
+                        document.getElementById('modal-not-deal-reason').value = lead.reason;
+                    } else {
+                        document.getElementById('not-deal-reason-container').classList.add('hidden');
+                    }
+                }
+            });
+
+            const modal = document.getElementById('update-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('translate-y-full');
+                content.classList.add('translate-y-0');
+            }, 30);
+        }
+
+        function closeModal() {
+            const content = document.getElementById('modal-content');
+            content.classList.remove('translate-y-0');
+            content.classList.add('translate-y-full');
+            setTimeout(() => {
+                document.getElementById('update-modal').classList.add('hidden');
+            }, 250);
+        }
+
+        function saveUpdate() {
+            const index = document.getElementById('modal-cust-index').value;
+            const remarks = document.getElementById('modal-remarks').value;
+            const reason = document.getElementById('modal-not-deal-reason').value;
+            
+            let status = 'Pending';
+            const radios = document.getElementsByName('modal-status');
+            for (const r of radios) {
+                if (r.checked) {
+                    status = r.value;
+                    break;
+                }
+            }
+
+            currentLeads[index].status = status;
+            currentLeads[index].remarks = remarks;
+            currentLeads[index].reason = (status === 'Not Deal') ? reason : '';
+
+            updateStats();
+            applyFilters();
+            closeModal();
+            saveToLocalStorage(); // Simpan otomatis setiap ada perubahan status / catatan baru
+        }
+
+        function exportUpdatedCSV() {
+            if (currentLeads.length === 0) return;
+
+            const outputData = currentLeads.map(lead => {
+                const updatedObj = { ...lead.rawRow };
+                updatedObj['STATUS KOMUNIKASI'] = lead.status;
+                updatedObj['KETERANGAN FOLLOW UP'] = lead.remarks;
+                updatedObj['ALASAN NOT DEAL'] = lead.reason;
+                updatedObj['PIC FOLLOW UP'] = lead.sales;
+                return updatedObj;
+            });
+
+            const csvString = Papa.unparse(outputData);
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            
+            const now = new Date();
+            const timeString = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + "_" + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+
+            link.setAttribute("href", URL.createObjectURL(blob));
+            link.setAttribute("download", `FollowUp_Report_${timeString}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
